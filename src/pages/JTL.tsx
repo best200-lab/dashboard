@@ -31,14 +31,14 @@ export default function JTL() {
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <FileText className="w-6 h-6 text-primary" />
-                Document Generator
+                Jurist Lens
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground mb-4">
                 Generate legal documents with intelligent templates
               </p>
-              <Button className="w-full">Launch Tool</Button>
+              <Button className="w-full">Coming Soon</Button>
             </CardContent>
           </Card>
 
@@ -53,7 +53,7 @@ export default function JTL() {
               <p className="text-muted-foreground mb-4">
                 Manage client relationships and case workflows
               </p>
-              <Button className="w-full">Launch Tool</Button>
+              <Button className="w-full">Coming Soon</Button>
             </CardContent>
           </Card>
 
@@ -68,7 +68,7 @@ export default function JTL() {
               <p className="text-muted-foreground mb-4">
                 Advanced legal research and citation tools
               </p>
-              <Button className="w-full">Launch Tool</Button>
+              <Button className="w-full">Coming Soon</Button>
             </CardContent>
           </Card>
         </div>

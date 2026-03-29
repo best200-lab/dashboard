@@ -1,36 +1,252 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Mail, Lock, User, Phone, Briefcase } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { Loader2, ArrowLeft, Mail, Lock, User, Briefcase } from 'lucide-react';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import PhoneInput from 'react-phone-number-input';
+import 'react-phone-number-input/style.css';
+import { supabase } from '@/integrations/supabase/client';
 
-// Shared input className — forces light bg + dark text regardless of global CSS vars
-const inputCls =
-  'pl-10 h-12 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 ' +
-  'focus:bg-white focus:ring-2 focus:ring-black/5 focus-visible:ring-2 focus-visible:ring-black/5 ' +
-  'focus-visible:outline-none transition-colors';
+const ROBOT_IMG = 'https://phmywmbqvaforkjohoza.supabase.co/storage/v1/object/public/avatars/steelrobot.png';
+const LOGO_IMG  = 'https://asmostaidymrcesixebq.supabase.co/storage/v1/object/public/asset/juristlogo.png';
 
+/* ─── Base input style ──────────────────────────────────────────────────── */
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  height: '48px',
+  paddingLeft: '2.75rem',
+  paddingRight: '0.875rem',
+  backgroundColor: 'rgba(255,255,255,0.04)',
+  border: '1px solid rgba(201,168,76,0.2)',
+  borderRadius: '10px',
+  color: '#f3f0e8',
+  fontSize: '0.875rem',
+  outline: 'none',
+  transition: 'border-color 0.2s, background-color 0.2s',
+  fontFamily: 'inherit',
+  caretColor: '#C9A84C',
+};
+
+/* ─── Gold icon wrapper ───────────────────────────────────────────────────── */
+const FieldIcon = ({ children }: { children: React.ReactNode }) => (
+  <span style={{
+    position: 'absolute', left: '0.875rem', top: '50%',
+    transform: 'translateY(-50%)', color: '#C9A84C', opacity: 0.7,
+    pointerEvents: 'none', display: 'flex',
+  }}>
+    {children}
+  </span>
+);
+
+/* ─── Split-panel shell ──────────────────────────────────────────────────── */
+const Shell = ({ children }: { children: React.ReactNode }) => (
+  <div style={{
+    minHeight: '100vh',
+    display: 'flex',
+    backgroundColor: '#0D0D0D',
+    fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif",
+  }}>
+
+    {/* LEFT — robot image panel */}
+    <div className="jm-left-panel" style={{
+      flex: '1',
+      position: 'relative',
+      overflow: 'hidden',
+      background: 'linear-gradient(135deg, #0D0D0D 0%, #1a1508 50%, #0D0D0D 100%)',
+    }}>
+      {/* Gold mesh glow */}
+      <div style={{
+        position: 'absolute', inset: 0,
+        backgroundImage: `radial-gradient(ellipse at 30% 20%, rgba(201,168,76,0.12) 0%, transparent 60%),
+                          radial-gradient(ellipse at 70% 80%, rgba(201,168,76,0.08) 0%, transparent 50%)`,
+      }} />
+      {/* Subtle grid */}
+      <div style={{
+        position: 'absolute', inset: 0,
+        backgroundImage: `linear-gradient(rgba(201,168,76,0.04) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(201,168,76,0.04) 1px, transparent 1px)`,
+        backgroundSize: '48px 48px',
+      }} />
+
+      {/* Logo top-left */}
+      <div style={{ position: 'relative', zIndex: 10, padding: '2.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <img src={LOGO_IMG} alt="Jurist Mind" style={{ width: 36, height: 36, objectFit: 'contain' }} />
+          <span style={{ color: '#C9A84C', fontSize: '1.125rem', fontWeight: 700, letterSpacing: '0.02em' }}>
+            Jurist Mind
+          </span>
+        </div>
+      </div>
+
+      {/* Robot + tagline */}
+      <div style={{
+        position: 'absolute', inset: 0, top: '100px',
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center',
+        zIndex: 10, padding: '0 3rem 3rem',
+      }}>
+        <div style={{
+          position: 'absolute', width: '360px', height: '360px', borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(201,168,76,0.18) 0%, transparent 70%)',
+          filter: 'blur(40px)',
+        }} />
+        <img
+          src={ROBOT_IMG}
+          alt="Jurist AI"
+          style={{
+            width: '72%', maxWidth: '340px', objectFit: 'contain',
+            position: 'relative', zIndex: 1,
+            filter: 'drop-shadow(0 0 40px rgba(201,168,76,0.25))',
+            animation: 'jmFloat 6s ease-in-out infinite',
+          }}
+        />
+        <div style={{ textAlign: 'center', marginTop: '2.5rem', position: 'relative', zIndex: 1 }}>
+          <h2 style={{ color: '#f3f0e8', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.3, margin: '0 0 0.75rem' }}>
+            AI Legal Intelligence<br />
+            <span style={{ color: '#C9A84C' }}>Built for Africa</span>
+          </h2>
+          <p style={{ color: 'rgba(243,240,232,0.45)', fontSize: '0.875rem', maxWidth: '280px', lineHeight: 1.7, margin: '0 auto' }}>
+            Research Nigerian &amp; East African law with precision, speed, and confidence.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: '6px', marginTop: '2rem' }}>
+          {[1, 2, 3].map(i => (
+            <div key={i} style={{
+              width: 6, height: 6, borderRadius: '50%',
+              backgroundColor: i === 1 ? '#C9A84C' : 'rgba(201,168,76,0.25)',
+            }} />
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom gold bar */}
+      <div style={{
+        height: '3px',
+        background: 'linear-gradient(90deg, transparent, #C9A84C, transparent)',
+        position: 'absolute', bottom: 0, width: '100%',
+      }} />
+    </div>
+
+    {/* RIGHT — form panel */}
+    <div className="jm-right-panel" style={{
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      padding: '2.5rem',
+      position: 'relative',
+      borderLeft: '1px solid rgba(201,168,76,0.1)',
+      overflowY: 'auto',
+    }}>
+      {/* Mobile-only logo */}
+      <div className="jm-mobile-logo" style={{
+        display: 'none', justifyContent: 'center', marginBottom: '2rem',
+      }}>
+        <img src={LOGO_IMG} alt="Jurist Mind" style={{ width: 44, height: 44, objectFit: 'contain' }} />
+      </div>
+
+      {children}
+    </div>
+
+    <style>{`
+      @keyframes jmFloat {
+        0%, 100% { transform: translateY(0px); }
+        50%       { transform: translateY(-16px); }
+      }
+      @keyframes jmFadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      .jm-wrap { animation: jmFadeUp 0.45s ease both; }
+
+      /* OTP slot styling */
+      .jm-otp [data-input-otp-slot] {
+        width: 52px !important;
+        height: 60px !important;
+        font-size: 1.5rem !important;
+        border: 1px solid rgba(201,168,76,0.25) !important;
+        border-radius: 10px !important;
+        background: rgba(255,255,255,0.04) !important;
+        color: #C9A84C !important;
+        caret-color: #C9A84C !important;
+        transition: border-color 0.2s, background 0.2s !important;
+      }
+      .jm-otp [data-input-otp-slot][data-active] {
+        border-color: #C9A84C !important;
+        background: rgba(201,168,76,0.08) !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      /* jm-input focus */
+      .jm-input:focus {
+        border-color: rgba(201,168,76,0.7) !important;
+        background-color: rgba(201,168,76,0.06) !important;
+      }
+
+      /* PhoneInput overrides */
+      .jm-phone .PhoneInput { display: flex; align-items: center; gap: 0.5rem; width: 100%; }
+      .jm-phone .PhoneInputCountrySelect {
+        background: transparent; border: none;
+        color: #f3f0e8; font-size: 0.875rem; outline: none; cursor: pointer;
+      }
+      .jm-phone .PhoneInputCountrySelectArrow { color: #C9A84C; opacity: 0.7; }
+      .jm-phone .PhoneInputInput {
+        flex: 1; background: transparent; border: none;
+        color: #f3f0e8; font-size: 0.875rem; outline: none; caret-color: #C9A84C;
+      }
+      .jm-phone .PhoneInputInput::placeholder { color: rgba(243,240,232,0.35); }
+
+      /* Responsive */
+      @media (max-width: 1023px) {
+        .jm-left-panel  { display: none !important; }
+        .jm-right-panel { width: 100% !important; max-width: 100% !important; padding: 2rem 1.5rem !important; }
+        .jm-mobile-logo { display: flex !important; }
+      }
+      @media (min-width: 1024px) {
+        .jm-right-panel { width: 480px; min-width: 480px; }
+      }
+    `}</style>
+  </div>
+);
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   MAIN COMPONENT
+══════════════════════════════════════════════════════════════════════════════ */
 export function ChatAuth() {
-  const [step, setStep] = useState<'auth' | 'verify'>('auth');
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [userType, setUserType] = useState('');
+  const [isLogin, setIsLogin]                   = useState(true);
+  const [email, setEmail]                       = useState('');
+  const [password, setPassword]                 = useState('');
+  const [displayName, setDisplayName]           = useState('');
+  const [phone, setPhone]                       = useState('');
+  const [userType, setUserType]                 = useState('');
+  const [loading, setLoading]                   = useState(false);
+  const [googleLoading, setGoogleLoading]       = useState(false);
+
+  // Verification state
+  const [showVerification, setShowVerification] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const { user, signIn, signUp, signInWithGoogle, verifyEmail } = useAuth();
+  const [verifying, setVerifying]               = useState(false);
+  const [resending, setResending]               = useState(false);
+
+  const { user, profile, signIn, signInWithGoogle } = useAuth();
   const { toast } = useToast();
 
+  // Redirect based on onboarding state
   if (user) {
-    return <Navigate to="/" replace />;
+    if (profile?.onboarding_completed) return <Navigate to="/" replace />;
+    return <Navigate to="/onboarding" replace />;
   }
+
+  /* ── Helpers ── */
+  const sendVerificationCode = async () => {
+    const { data, error } = await supabase.functions.invoke('send-verification-code', {
+      body: { email, userData: { email, password, displayName, phone, userType } },
+    });
+    if (error) throw new Error(error.message || 'Failed to send verification code');
+    if (data?.error) throw new Error(data.error);
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,53 +254,54 @@ export function ChatAuth() {
     try {
       if (isLogin) {
         const { error } = await signIn(email, password);
-        if (error) throw error;
+        if (error) toast({ title: 'Sign In Error', description: error.message, variant: 'destructive' });
       } else {
-        const { error } = await signUp(email, password, displayName, phone, userType);
-        if (error) {
-          throw error;
-        } else {
-          setStep('verify');
-          toast({
-            title: 'Verification Code Sent',
-            description: 'Please check your email for the verification code.',
-          });
-        }
+        await sendVerificationCode();
+        setShowVerification(true);
+        toast({ title: 'Verification Code Sent', description: `We've sent a 6-digit code to ${email}. Check your inbox.` });
       }
-    } catch (error: any) {
-      toast({
-        title: isLogin ? 'Sign In Error' : 'Sign Up Error',
-        description: error.message || 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'An unexpected error occurred.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleVerification = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  const handleVerifyCode = async () => {
+    if (verificationCode.length !== 6) return;
+    setVerifying(true);
     try {
-      const { error } = await verifyEmail(email, verificationCode);
-      if (error) {
-        throw error;
-      } else {
-        toast({
-          title: 'Success!',
-          description: 'Your email has been verified. You can now sign in.',
-        });
-        setStep('auth');
+      const { data, error } = await supabase.functions.invoke('verify-email-code', {
+        body: { email, code: verificationCode },
+      });
+      if (error || data?.error) {
+        toast({ title: 'Verification Failed', description: data?.error || error?.message || 'Invalid or expired code.', variant: 'destructive' });
+        setVerifying(false);
+        return;
+      }
+      toast({ title: 'Email Verified!', description: 'Welcome to Jurist Mind. Setting up your account...' });
+      const { error: signInError } = await signIn(email, password);
+      if (signInError) {
+        toast({ title: 'Sign In Error', description: 'Account created but auto sign-in failed. Please sign in manually.', variant: 'destructive' });
+        setShowVerification(false);
         setIsLogin(true);
       }
-    } catch (error: any) {
-      toast({
-        title: 'Verification Error',
-        description: error.message || 'An unexpected error occurred.',
-        variant: 'destructive',
-      });
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Verification failed.', variant: 'destructive' });
     } finally {
-      setLoading(false);
+      setVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setResending(true);
+    try {
+      await sendVerificationCode();
+      toast({ title: 'Code Resent', description: `A new code has been sent to ${email}.` });
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message || 'Failed to resend code.', variant: 'destructive' });
+    } finally {
+      setResending(false);
     }
   };
 
@@ -92,158 +309,201 @@ export function ChatAuth() {
     setGoogleLoading(true);
     try {
       const { error } = await signInWithGoogle();
-      if (error) throw error;
-    } catch (error: any) {
-      toast({
-        title: 'Google Sign In Error',
-        description: error.message || 'An unexpected error occurred with Google sign in.',
-        variant: 'destructive',
-      });
+      if (error) toast({ title: 'Google Sign In Error', description: error.message, variant: 'destructive' });
+    } catch {
+      toast({ title: 'Error', description: 'An unexpected error occurred with Google sign in.', variant: 'destructive' });
     } finally {
       setGoogleLoading(false);
     }
   };
 
-  // ─── VERIFY STEP ────────────────────────────────────────────────────────────
-  if (step === 'verify') {
+  /* ══════════════════════════════════════════════════════════════════
+     VERIFICATION SCREEN
+  ══════════════════════════════════════════════════════════════════ */
+  if (showVerification) {
     return (
-      /* Scoped light surface — overrides the global dark theme for this page */
-      <div className="min-h-screen flex items-center justify-center px-4 font-sans"
-           style={{ backgroundColor: '#f9fafb' }}>
-        <div className="w-full max-w-[400px] bg-white p-8 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border border-gray-100">
+      <Shell>
+        <div className="jm-wrap" style={{ maxWidth: '360px', width: '100%', margin: '0 auto' }}>
 
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-12 h-12 mb-4">
-              <img
-                src="https://asmostaidymrcesixebq.supabase.co/storage/v1/object/public/asset/juristlogo.png"
-                alt="Jurist Mind"
-                className="w-full h-full object-contain"
-              />
+          <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+            <div style={{
+              width: 64, height: 64, borderRadius: '50%', margin: '0 auto 1.25rem',
+              background: 'rgba(201,168,76,0.1)',
+              border: '1px solid rgba(201,168,76,0.25)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Mail size={28} style={{ color: '#C9A84C' }} />
             </div>
-            <h1 className="text-2xl font-bold" style={{ color: '#111827' }}>Check your inbox</h1>
-            <p className="mt-2 text-sm text-center" style={{ color: '#6b7280' }}>
-              Enter the 6-digit code sent to <strong style={{ color: '#111827' }}>{email}</strong>
+            <h1 style={{ color: '#f3f0e8', fontSize: '1.75rem', fontWeight: 700, margin: '0 0 0.5rem' }}>
+              Check your inbox
+            </h1>
+            <p style={{ color: 'rgba(243,240,232,0.5)', fontSize: '0.875rem', lineHeight: 1.6, margin: 0 }}>
+              We sent a 6-digit code to{' '}
+              <strong style={{ color: '#C9A84C', fontWeight: 600 }}>{email}</strong>
             </p>
           </div>
 
-          <form onSubmit={handleVerification} className="space-y-6">
-            <input
-              type="text"
-              value={verificationCode}
-              onChange={(e) => setVerificationCode(e.target.value)}
-              placeholder="000000"
-              maxLength={6}
-              required
+          {/* OTP */}
+          <div className="jm-otp" style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.75rem' }}>
+            <InputOTP maxLength={6} value={verificationCode} onChange={setVerificationCode}>
+              <InputOTPGroup style={{ gap: '0.5rem' }}>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+
+          {/* Verify button */}
+          <button
+            onClick={handleVerifyCode}
+            disabled={verificationCode.length !== 6 || verifying}
+            style={{
+              width: '100%', height: '50px',
+              background: verificationCode.length === 6 && !verifying
+                ? 'linear-gradient(135deg, #C9A84C, #dfb016)'
+                : 'rgba(201,168,76,0.3)',
+              color: '#0D0D0D',
+              fontWeight: 700, fontSize: '0.9rem',
+              border: 'none', borderRadius: '10px',
+              cursor: verificationCode.length !== 6 || verifying ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              transition: 'all 0.2s',
+              letterSpacing: '0.03em',
+              boxShadow: verificationCode.length === 6 && !verifying ? '0 4px 20px rgba(201,168,76,0.25)' : 'none',
+              marginBottom: '1.25rem',
+            }}
+          >
+            {verifying
+              ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Verifying...</>
+              : 'Verify & Continue'}
+          </button>
+
+          {/* Resend + back */}
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <p style={{ color: 'rgba(243,240,232,0.4)', fontSize: '0.875rem', margin: 0 }}>
+              Didn't receive the code?{' '}
+              <button
+                onClick={handleResendCode}
+                disabled={resending}
+                style={{
+                  background: 'none', border: 'none',
+                  cursor: resending ? 'not-allowed' : 'pointer',
+                  color: '#C9A84C', fontWeight: 600, fontSize: '0.875rem',
+                  padding: 0, opacity: resending ? 0.6 : 1, transition: 'opacity 0.2s',
+                }}
+              >
+                {resending ? 'Resending...' : 'Resend code'}
+              </button>
+            </p>
+            <button
+              onClick={() => { setShowVerification(false); setVerificationCode(''); }}
               style={{
-                width: '100%',
-                height: '64px',
-                textAlign: 'center',
-                fontSize: '1.875rem',
-                letterSpacing: '0.75em',
-                fontFamily: 'monospace',
-                backgroundColor: '#f9fafb',
-                border: '1px solid #e5e7eb',
-                borderRadius: '12px',
-                color: '#111827',
-                outline: 'none',
-                paddingLeft: '0.75rem',
-                paddingRight: '0.75rem',
-                transition: 'all 0.15s',
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'rgba(243,240,232,0.4)', fontSize: '0.875rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                margin: '0 auto', transition: 'color 0.2s',
               }}
-            />
-
-            <Button
-              type="submit"
-              className="w-full h-12 font-medium rounded-xl text-base transition-all"
-              style={{ backgroundColor: '#10a37f', color: '#fff' }}
-              disabled={loading || verificationCode.length !== 6}
             >
-              {loading ? <Loader2 className="animate-spin" /> : 'Verify Email'}
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setStep('auth')}
-              className="w-full"
-              style={{ color: '#6b7280' }}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Sign Up
-            </Button>
-          </form>
+              <ArrowLeft size={14} /> Back to sign up
+            </button>
+            <p style={{ color: 'rgba(243,240,232,0.25)', fontSize: '0.75rem', margin: 0 }}>
+              The code expires in 10 minutes.
+            </p>
+          </div>
         </div>
-      </div>
+      </Shell>
     );
   }
 
-  // ─── MAIN AUTH ───────────────────────────────────────────────────────────────
+  /* ══════════════════════════════════════════════════════════════════
+     MAIN AUTH FORM
+  ══════════════════════════════════════════════════════════════════ */
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 font-sans"
-      style={{ backgroundColor: '#f9fafb' }}
-    >
-      <div className="w-full max-w-[400px] bg-white p-8 md:p-10 rounded-3xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border border-gray-100">
+    <Shell>
+      <div className="jm-wrap" style={{ maxWidth: '360px', width: '100%', margin: '0 auto' }}>
 
-        {/* Logo & Header */}
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-14 h-14 mb-4">
-            <img
-              src="https://asmostaidymrcesixebq.supabase.co/storage/v1/object/public/asset/juristlogo.png"
-              alt="Jurist Mind"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: '#111827' }}>
-            {isLogin ? 'Welcome back' : 'Create your account'}
+        {/* Header */}
+        <div style={{ marginBottom: '2rem' }}>
+          <p style={{
+            color: '#C9A84C', fontSize: '0.75rem', fontWeight: 600,
+            letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem',
+          }}>
+            {isLogin ? 'Welcome back' : 'Get started'}
+          </p>
+          <h1 style={{ color: '#f3f0e8', fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>
+            {isLogin ? 'Sign in to your account' : 'Create your account'}
           </h1>
         </div>
 
-        <form onSubmit={handleAuth} className="space-y-4">
+        <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
 
-          {/* ── Sign-up only fields ── */}
+          {/* ── Sign-up only ── */}
           {!isLogin && (
             <>
               {/* Full Name */}
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <div style={{ position: 'relative' }}>
+                <FieldIcon><User size={15} /></FieldIcon>
                 <input
+                  className="jm-input"
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Full Name"
                   required
-                  style={inlineInputStyle}
+                  style={inputStyle}
                 />
               </div>
 
-              {/* Phone */}
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                <input
-                  type="tel"
+              {/* Phone — wrapped PhoneInput styled to match other fields */}
+              <div
+                className="jm-phone"
+                style={{
+                  display: 'flex', alignItems: 'center',
+                  height: '48px',
+                  paddingLeft: '0.875rem', paddingRight: '0.875rem',
+                  backgroundColor: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(201,168,76,0.2)',
+                  borderRadius: '10px',
+                  gap: '0.5rem',
+                }}
+              >
+                <PhoneInput
+                  international
+                  defaultCountry="NG"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+234..."
-                  maxLength={14}
-                  required
-                  style={inlineInputStyle}
+                  onChange={(value) => setPhone(value || '')}
+                  style={{ flex: 1 }}
                 />
               </div>
 
-              {/* User type */}
-              <div className="relative">
-                <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 z-10 pointer-events-none" />
-                <Select value={userType} onValueChange={setUserType} required={!isLogin}>
-                  <SelectTrigger
-                    className="pl-10 h-12 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-black/5"
-                    style={{ color: userType ? '#111827' : '#9ca3af' }}
-                  >
+              {/* User Type */}
+              <div style={{ position: 'relative' }}>
+                <FieldIcon><Briefcase size={15} /></FieldIcon>
+                <Select value={userType} onValueChange={setUserType}>
+                  <SelectTrigger style={{
+                    width: '100%', height: '48px',
+                    paddingLeft: '2.75rem',
+                    backgroundColor: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(201,168,76,0.2)',
+                    borderRadius: '10px',
+                    color: userType ? '#f3f0e8' : 'rgba(243,240,232,0.35)',
+                    fontSize: '0.875rem',
+                  }}>
                     <SelectValue placeholder="I am a..." />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent style={{
+                    backgroundColor: '#1a1a1a',
+                    border: '1px solid rgba(201,168,76,0.2)',
+                    color: '#f3f0e8',
+                  }}>
                     <SelectItem value="lawyer">Lawyer</SelectItem>
                     <SelectItem value="student">Student</SelectItem>
                     <SelectItem value="researcher">Researcher</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -251,70 +511,91 @@ export function ChatAuth() {
           )}
 
           {/* Email */}
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+          <div style={{ position: 'relative' }}>
+            <FieldIcon><Mail size={15} /></FieldIcon>
             <input
+              className="jm-input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email address"
               required
-              style={inlineInputStyle}
+              style={inputStyle}
             />
           </div>
 
           {/* Password */}
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+          <div style={{ position: 'relative' }}>
+            <FieldIcon><Lock size={15} /></FieldIcon>
             <input
+              className="jm-input"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
               required
-              style={inlineInputStyle}
+              style={inputStyle}
             />
           </div>
 
           {/* Submit */}
-          <Button
+          <button
             type="submit"
-            className="w-full h-12 font-medium rounded-xl text-base transition-all shadow-sm"
-            style={{ backgroundColor: '#dfb016', color: '#fff' }}
-            disabled={loading || (!isLogin && (!userType || !phone))}
+            disabled={loading || (!isLogin && (!displayName || !email || !password))}
+            style={{
+              marginTop: '0.375rem',
+              width: '100%', height: '50px',
+              background: 'linear-gradient(135deg, #C9A84C, #dfb016)',
+              color: '#0D0D0D',
+              fontWeight: 700, fontSize: '0.9rem',
+              border: 'none', borderRadius: '10px',
+              cursor: (loading || (!isLogin && (!displayName || !email || !password))) ? 'not-allowed' : 'pointer',
+              opacity: (loading || (!isLogin && (!displayName || !email || !password))) ? 0.6 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+              transition: 'opacity 0.2s',
+              letterSpacing: '0.03em',
+              boxShadow: '0 4px 20px rgba(201,168,76,0.25)',
+            }}
           >
             {loading ? (
-              <Loader2 className="animate-spin" />
-            ) : isLogin ? (
-              'Continue'
+              <>
+                <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+                {isLogin ? 'Signing in...' : 'Sending code...'}
+              </>
             ) : (
-              'Create Account'
+              isLogin ? 'Sign In' : 'Create Account'
             )}
-          </Button>
+          </button>
 
           {/* Divider */}
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center">
-              <Separator className="w-full" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 font-medium" style={{ color: '#9ca3af' }}>Or</span>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.25rem 0' }}>
+            <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(201,168,76,0.12)' }} />
+            <span style={{ color: 'rgba(243,240,232,0.3)', fontSize: '0.75rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>or</span>
+            <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(201,168,76,0.12)' }} />
           </div>
 
           {/* Google */}
-          <Button
+          <button
             type="button"
-            variant="outline"
             onClick={handleGoogleSignIn}
             disabled={googleLoading || loading}
-            className="w-full h-12 rounded-xl font-normal border-gray-200 hover:bg-gray-50"
-            style={{ color: '#374151' }}
+            style={{
+              width: '100%', height: '50px',
+              backgroundColor: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(201,168,76,0.15)',
+              borderRadius: '10px',
+              color: '#f3f0e8',
+              fontSize: '0.875rem', fontWeight: 500,
+              cursor: (googleLoading || loading) ? 'not-allowed' : 'pointer',
+              opacity: (googleLoading || loading) ? 0.6 : 1,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.625rem',
+              transition: 'background-color 0.2s, border-color 0.2s',
+            }}
           >
             {googleLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
             ) : (
-              <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24">
+              <svg width="18" height="18" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -322,40 +603,25 @@ export function ChatAuth() {
               </svg>
             )}
             Continue with Google
-          </Button>
+          </button>
         </form>
 
-        {/* Footer */}
-        <div className="mt-6 text-center">
-          <p className="text-sm" style={{ color: '#6b7280' }}>
-            {isLogin ? "Don't have an account?" : 'Already have an account?'}
-            <button
-              onClick={() => setIsLogin(!isLogin)}
-              className="ml-1.5 font-semibold hover:underline focus:outline-none transition-colors"
-              style={{ color: '#10a37f' }}
-            >
-              {isLogin ? 'Sign up' : 'Log in'}
-            </button>
-          </p>
-        </div>
+        {/* Footer toggle */}
+        <p style={{ marginTop: '1.75rem', textAlign: 'center', color: 'rgba(243,240,232,0.4)', fontSize: '0.875rem' }}>
+          {isLogin ? "Don't have an account?" : 'Already have an account?'}
+          {' '}
+          <button
+            onClick={() => setIsLogin(!isLogin)}
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: '#C9A84C', fontWeight: 600, fontSize: '0.875rem',
+              padding: 0, transition: 'opacity 0.2s',
+            }}
+          >
+            {isLogin ? 'Sign up' : 'Log in'}
+          </button>
+        </p>
       </div>
-    </div>
+    </Shell>
   );
 }
-
-// ─── Inline style for native <input> elements ────────────────────────────────
-// Using inline styles guarantees these values win over any CSS variable cascade.
-const inlineInputStyle: React.CSSProperties = {
-  width: '100%',
-  height: '48px',
-  paddingLeft: '2.5rem',   // space for the icon
-  paddingRight: '0.75rem',
-  backgroundColor: '#f9fafb',
-  border: '1px solid #e5e7eb',
-  borderRadius: '12px',
-  color: '#111827',          // ← always dark text
-  fontSize: '0.875rem',
-  outline: 'none',
-  transition: 'all 0.15s',
-  fontFamily: 'inherit',
-};

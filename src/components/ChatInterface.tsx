@@ -9,6 +9,7 @@ import { SourceDisplay } from "@/components/SourceDisplay";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import TextareaAutosize from "react-textarea-autosize";
+import { ShareButton } from "@/components/ShareButton";
 
 const JURIST_LOGO =
   "https://phmywmbqvaforkjohoza.supabase.co/storage/v1/object/public/avatars/JURISTAI-Photoroom.png";
@@ -419,21 +420,24 @@ export function ChatInterface() {
       <div className="flex flex-col flex-1 h-full min-w-0">
 
         {/* ── Header ── */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-[rgba(255,255,255,0.06)] flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <img src={JURIST_LOGO} alt="Jurist Mind" className="w-7 h-7 rounded-full object-cover ring-1 ring-primary/20" />
-            <h1 className="text-sm font-semibold text-foreground tracking-tight">JURIST MIND</h1>
-          </div>
-          <Button
-            onClick={handleNewChat}
-            variant="ghost"
-            size="sm"
-            className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)] rounded-lg text-xs h-8 px-3"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New Chat
-          </Button>
-        </div>
+<div className="flex items-center justify-between px-6 py-3 border-b border-[rgba(255,255,255,0.06)] flex-shrink-0">
+  <div className="flex items-center gap-3">
+    <img src={JURIST_LOGO} alt="Jurist Mind" className="w-7 h-7 rounded-full object-cover ring-1 ring-primary/20" />
+    <h1 className="text-sm font-semibold text-foreground tracking-tight">JURIST MIND</h1>
+  </div>
+  <div className="flex items-center gap-1">  {/* ← wrap in a flex div */}
+    <ShareButton sessionId={currentSessionId} />  {/* ← ADD THIS */}
+    <Button
+      onClick={handleNewChat}
+      variant="ghost"
+      size="sm"
+      className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:bg-[rgba(255,255,255,0.05)] rounded-lg text-xs h-8 px-3"
+    >
+      <Plus className="w-3.5 h-3.5" />
+      New Chat
+    </Button>
+  </div>
+</div>
 
         {/* ── Messages area ── */}
         <div
